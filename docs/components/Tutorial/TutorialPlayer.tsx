@@ -22,6 +22,8 @@ interface TutorialPlayerProps {
   poster: string;
   /** The film's number, title and length: the player's title, and the poster link says Play it. */
   name: string;
+  /** The film's words are in the picture: YouTube's own captions are turned off once it plays. */
+  captionsBurnedIn?: boolean;
 }
 
 /**
@@ -33,18 +35,19 @@ interface TutorialPlayerProps {
  * The poster is a link to the film on YouTube, so without scripts, or with a modifier held, the
  * reader gets the film there. Its `alt` is the link's name.
  *
- * Its captions start off. Tutorials 01-05 carry their words in the picture, and YouTube turns its
- * own track on for some viewers, so the same line showed twice; from 06 the words are only the
- * caption track, which the viewer turns on with CC. No embed parameter turns captions off
- * (`cc_load_policy` only forces them on), so once the film plays and the player says its captions
- * module is loaded, the page asks the player to unload it, once, over the player's own message
- * channel (`enablejsapi=1`; the handshake is the `listening` message, repeated until the player
- * answers). The viewer's CC button still brings them back. Only this frame's messages are read.
+ * With `captionsBurnedIn` its captions start off. Tutorials 01-05 carry their words in the
+ * picture, and YouTube turns its own track on for some viewers, so the same line showed twice.
+ * From 06 the words are only the caption track, so the page leaves it to the viewer's preference.
+ * No embed parameter turns captions off (`cc_load_policy` only forces them on), so once the film
+ * plays and the player says its captions module is loaded, the page asks the player to unload it,
+ * once, over the player's own message channel (`enablejsapi=1`; the handshake is the `listening`
+ * message, repeated until the player answers). The viewer's CC button still brings them back.
+ * Only this frame's messages are read.
  *
  * `referrerPolicy` keeps the origin YouTube requires of an embed (it refuses one without, "Error
  * 153"); focus moves into the player so the keyboard reader is not left on a control that is gone.
  */
-export function TutorialPlayer({ id, poster, name }: TutorialPlayerProps) {
+export function TutorialPlayer({ id, poster, name, captionsBurnedIn }: TutorialPlayerProps) {
   const [playing, setPlaying] = useState(false);
   const frame = useRef<HTMLIFrameElement>(null);
 
@@ -54,6 +57,9 @@ export function TutorialPlayer({ id, poster, name }: TutorialPlayerProps) {
       return;
     }
     player.focus();
+    if (!captionsBurnedIn) {
+      return; // the caption track is the film's words: the viewer's preference stands
+    }
 
     const say = (message: object) =>
       player.contentWindow?.postMessage(
@@ -107,7 +113,7 @@ export function TutorialPlayer({ id, poster, name }: TutorialPlayerProps) {
       window.clearInterval(knock);
       window.removeEventListener('message', hear);
     };
-  }, [playing]);
+  }, [playing, captionsBurnedIn]);
 
   const play = (event: MouseEvent<HTMLAnchorElement>) => {
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {

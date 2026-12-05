@@ -4,8 +4,10 @@
 
 .title {
   margin: 0;
+  font-family: var(--mantine-font-family-headings);
   font-size: var(--mantine-h3-font-size);
-  font-weight: 600;
+  font-weight: 500;
+  color: var(--mantine-color-bright);
   letter-spacing: -0.01em;
   line-height: 1.25;
 }
@@ -81,6 +83,8 @@
 
 .summary {
   margin: var(--mantine-spacing-xs) 0 var(--mantine-spacing-md);
+  font-size: 15px;
+  line-height: 1.65;
 }
 
 .figure {

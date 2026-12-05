@@ -32,6 +32,12 @@ interface TutorialProps {
 
   /** The day the film went public, `YYYY-MM-DD`. */
   published: string;
+
+  /**
+   * The film's words are in the picture (01-05): the player turns YouTube's own captions off, or
+   * the same line shows twice. From 06 the words are only the caption track, left as it is.
+   */
+  captionsBurnedIn?: boolean;
 }
 
 /**
@@ -42,7 +48,16 @@ interface TutorialProps {
  * and for a reader without scripts; the player loads nothing from YouTube but the poster until the
  * reader asks for the film (`TutorialPlayer`). Ported from the hub's `components/tutorials`.
  */
-export function Tutorial({ n, id, title, summary, version, seconds, published }: TutorialProps) {
+export function Tutorial({
+  n,
+  id,
+  title,
+  summary,
+  version,
+  seconds,
+  published,
+  captionsBurnedIn,
+}: TutorialProps) {
   const number = twoDigits(n);
   const label = `Mantine Extensions Tutorial ${number}`;
 
@@ -71,6 +86,7 @@ export function Tutorial({ n, id, title, summary, version, seconds, published }:
           id={id}
           poster={webpPosterOf(id)}
           name={`${label}: ${title} (${clock(seconds)})`}
+          captionsBurnedIn={captionsBurnedIn}
         />
         <figcaption className={classes.caption}>
           {`${label} · ${clock(seconds)} · v${version} · `}
