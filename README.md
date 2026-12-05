@@ -46,6 +46,12 @@ It requires **Mantine 9.x** and **React 19**.
 >
 > → [Demo and Documentation](https://gfazioli.github.io/mantine-video/) → [Youtube Video](https://www.youtube.com/playlist?list=PL85tTROKkZrWyqCcmNCdWajpx05-cTal4) → [More Mantine Components](https://mantine-extensions.vercel.app/)
 
+## Video tutorial
+
+[![Add a video player with captions | Mantine Extensions Tutorial 05](https://i.ytimg.com/vi/xd9KktdXVGs/maxresdefault.jpg)](https://www.youtube.com/watch?v=xd9KktdXVGs)
+
+**Add a video player with captions** (2:34): install Video, give it a source and a poster, ship more than one format, add WebVTT captions with a CC button, drive it from the keyboard, move the control bar with a variant and build your own bar with Video.Controls. More in the [Mantine Extensions Tutorials](https://www.youtube.com/playlist?list=PLdYqZHmBU1Bk) playlist.
+
 ## Installation
 
 ```sh
