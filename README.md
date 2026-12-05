@@ -1,6 +1,6 @@
 # Mantine Video Component
 
-<img alt="Mantine Video" src="https://github.com/gfazioli/mantine-video/blob/master/logo.jpeg" />
+<img alt="Mantine Video" src="https://mantine-extensions.vercel.app/images/mantine-video.jpeg" />
 
 <div align="center">
 
