@@ -19,14 +19,7 @@ function Demo() {
     <Video
       src="/videos/manta.mp4"
       poster="/videos/manta-poster.jpg"
-      aspectRatio={{{aspectRatio}}}
-      variant="{{variant}}"
-      color="{{color}}"
-      radius="{{radius}}"
-      autoHideControls={{{autoHideControls}}}
-      shortcuts={{{shortcuts}}}
-      clickToToggle={{{clickToToggle}}}
-      controls={{{controls}}}
+      {{props}}
     />
   );
 }
