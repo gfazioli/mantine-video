@@ -1,0 +1,605 @@
+# @gfazioli/mantine-video
+
+> A customizable video player component for React built with Mantine. Compound API, headless useVideo hook, theme integration, and full Styles API support.
+
+- Version: 1.2.16
+- Install: `npm install @gfazioli/mantine-video`
+- Import: `import { Video } from '@gfazioli/mantine-video';`
+- Styles, required once at the root of the application, after `@mantine/core/styles.css`: `import '@gfazioli/mantine-video/styles.css';`
+- Requires: @mantine/core >=9.0.0, @mantine/hooks >=9.0.0, @tabler/icons-react >=3.0.0, react ^18.x || ^19.x, react-dom ^18.x || ^19.x
+- Documentation: https://gfazioli.github.io/mantine-video/
+- Source: https://github.com/gfazioli/mantine-video
+
+## Installation
+
+```bash
+npm install @gfazioli/mantine-video @tabler/icons-react
+```
+
+After installation import package styles at the root of your application:
+
+```tsx
+import '@gfazioli/mantine-video/styles.css';
+```
+
+You can import styles within a layer `@layer mantine-video` by importing `@gfazioli/mantine-video/styles.layer.css` file.
+
+```tsx
+import '@gfazioli/mantine-video/styles.layer.css';
+```
+
+## Usage
+
+A video player built on the native HTML `<video>` element, themed with Mantine and composed of accessible building blocks. The default `<Video />` renders a control bar with play / pause, timeline, time display, volume and fullscreen. Use the configurator below to explore the props in real time.
+
+```tsx
+import { Video } from '@gfazioli/mantine-video';
+function Demo() {
+  return (
+    <Video
+      src="/videos/manta.mp4"
+      poster="/videos/manta-poster.jpg"
+
+    />
+  );
+}
+```
+
+## Video tutorial
+
+[Add a video player with captions](https://www.youtube.com/watch?v=xd9KktdXVGs): Install Video, give it a source and a poster, ship more than one format, add WebVTT captions with a CC button, drive it from the keyboard, move the control bar with a variant and build your own bar with Video.Controls.
+
+## Basic example
+
+The simplest usage: pass `src`, optionally `poster` and `aspectRatio` and you get a fully themed player out of the box. The control bar fades in on hover and auto-hides after a few seconds while playing.
+
+```tsx
+import { Video } from '@gfazioli/mantine-video';
+
+function Demo() {
+  return (
+    <Video
+      src="/videos/manta.mp4"
+      poster="/videos/manta-poster.jpg"
+      aspectRatio={16 / 9}
+    />
+  );
+}
+```
+
+## Multiple sources
+
+Pass an array of `sources` instead of a single `src` to ship several formats and let the browser pick the first one it can play — the standard cross-browser / adaptive-delivery mechanism. Each entry renders as a native `<source>` element with an optional `type` (MIME, lets the browser skip formats it can't decode) and `media` (a media query for resolution-based selection).
+
+```tsx
+<Video
+  sources={[
+    { src: '/clip.webm', type: 'video/webm' },
+    { src: '/clip.mp4', type: 'video/mp4' },
+    { src: '/clip-sd.mp4', type: 'video/mp4', media: '(max-width: 600px)' },
+  ]}
+  fallbackSrc="/clip.mp4"
+/>
+```
+
+`fallbackSrc` mirrors Mantine `Image`: it is loaded once if every `sources` entry fails at runtime (404, decode error). `sources` takes precedence over `src` when non-empty.
+
+```tsx
+import { Video } from '@gfazioli/mantine-video';
+
+function Demo() {
+  return (
+    <Video
+      sources={[
+        { src: '/videos/manta.webm', type: 'video/webm' },
+        { src: '/videos/manta.mp4', type: 'video/mp4' },
+      ]}
+      fallbackSrc="/videos/manta.mp4"
+      poster="/videos/manta-poster.jpg"
+      aspectRatio={16 / 9}
+    />
+  );
+}
+```
+
+## Captions and subtitles
+
+Pass `tracks` to attach WebVTT text tracks. Each entry renders a native `<track>` inside the
+`<video>` element, so the browser paints the cues over the video itself and the CC button appears in
+the control bar.
+
+```tsx
+<Video
+  src="/clip.mp4"
+  tracks={[
+    { src: '/en.vtt', kind: 'captions', srcLang: 'en', label: 'English', default: true },
+    { src: '/it.vtt', kind: 'subtitles', srcLang: 'it', label: 'Italiano' },
+  ]}
+/>
+```
+
+`kind` defaults to `captions`. Use `captions` for viewers who cannot hear the audio — they include
+non-speech sound such as `[door slams]` — and `subtitles` for a translation of the dialogue. `default`
+starts a track visible without the user turning captions on. `descriptions`, `chapters` and
+`metadata` are accepted too.
+
+This is the only way to attach tracks: `children` render **outside** the media element, because that
+slot is the control bar, so a `<track>` placed there would never reach the `<video>`.
+
+```tsx
+import { Video } from '@gfazioli/mantine-video';
+
+function Demo() {
+  return (
+    <Video
+      src="/videos/manta.mp4"
+      poster="/videos/manta-poster.jpg"
+      aspectRatio={16 / 9}
+      tracks={[
+        {
+          src: '/videos/manta-en.vtt',
+          kind: 'captions',
+          srcLang: 'en',
+          label: 'English',
+          default: true,
+        },
+      ]}
+    />
+  );
+}
+```
+
+Captions are what makes `<Video.CaptionsButton />` appear — it hides itself when the player has no
+`captions` or `subtitles` track to toggle.
+
+Browsers paint cues at the bottom of the video, where the `overlay` and `floating` control bars
+sit. While the bar shows, the player moves the captions up so they rest just above it, and lets
+them back down when the bar hides. It moves the captions area that Chromium and WebKit expose to
+pages, so the whole area moves: a cue placed at the top with a WebVTT `line` setting moves up too.
+Firefox keeps the captions in place. The lift measures the bar rendered by `<Video.Controls />`,
+default or composed, and the `minimal` and `bordered` variants, whose bar sits under the video,
+leave the captions alone. `<Video.CaptionsButton />` turns on the first `captions` or `subtitles`
+track.
+
+## Custom controls
+
+The control bar is a compound component made of `<Video.PlayButton />`, `<Video.Timeline />`, `<Video.TimeDisplay />`, `<Video.MuteButton />`, `<Video.SkipButton />`, `<Video.CaptionsButton />`, `<Video.PiPButton />` and `<Video.FullscreenButton />`. Pass `controls={false}` to opt out of the default layout and compose your own.
+
+```tsx
+import { Video } from '@gfazioli/mantine-video';
+
+function Demo() {
+  return (
+    <Video
+      src="/videos/manta.mp4"
+      poster="/videos/manta-poster.jpg"
+      aspectRatio={16 / 9}
+      controls={false}
+    >
+      <Video.Controls>
+        <Video.PlayButton />
+        <Video.SkipButton seconds={-10} />
+        <Video.SkipButton seconds={10} />
+        <Video.Timeline />
+        <Video.TimeDisplay format="current/-remaining" />
+        <Video.MuteButton />
+        <Video.CaptionsButton />
+        <Video.PiPButton />
+        <Video.FullscreenButton />
+      </Video.Controls>
+    </Video>
+  );
+}
+```
+
+## Variants
+
+The component ships with four built-in variants. Each variant changes where and how the controls render relative to the video frame, but the API and sub-components stay identical — only `variant` changes.
+
+### overlay (default)
+
+Controls float on top of the video at the bottom, with a soft dark gradient backdrop. They fade in on hover and auto-hide after a few seconds while playing, just like a typical YouTube-style player. This is the right default when the player is the focal point of the page.
+
+```tsx
+import { Video } from '@gfazioli/mantine-video';
+
+function Demo() {
+  return (
+    <Video
+      src="/videos/manta.mp4"
+      poster="/videos/manta-poster.jpg"
+      aspectRatio={16 / 9}
+      variant="overlay"
+    />
+  );
+}
+```
+
+### minimal
+
+The controls are placed below the video frame in the regular page flow. No overlay, no auto-hide, no gradient. The controls use the standard Mantine surface colors so they integrate naturally with the rest of the UI. Useful when the video is one element among many (a list, a card grid, a chat thread) and you want the controls to feel like part of the surrounding UI rather than a player chrome.
+
+```tsx
+import { Video } from '@gfazioli/mantine-video';
+
+function Demo() {
+  return (
+    <Video
+      src="/videos/manta.mp4"
+      poster="/videos/manta-poster.jpg"
+      aspectRatio={16 / 9}
+      variant="minimal"
+    />
+  );
+}
+```
+
+### floating
+
+Same overlay behavior as `overlay`, but the control bar is rendered inside a rounded floating card with a blurred backdrop, slightly inset from the video edges. A bit more "premium" / glass-morphism feel, good for hero videos and media-rich landing pages.
+
+```tsx
+import { Video } from '@gfazioli/mantine-video';
+
+function Demo() {
+  return (
+    <Video
+      src="/videos/manta.mp4"
+      poster="/videos/manta-poster.jpg"
+      aspectRatio={16 / 9}
+      variant="floating"
+    />
+  );
+}
+```
+
+### bordered
+
+A hybrid: the container has a border and the controls are placed below the video (like `minimal`), but the whole player — frame + controls — is wrapped in a single bordered container. Best for embedding inside cards or wrapping a list of media items where you want a clearly delimited boundary.
+
+```tsx
+import { Video } from '@gfazioli/mantine-video';
+
+function Demo() {
+  return (
+    <Video
+      src="/videos/manta.mp4"
+      poster="/videos/manta-poster.jpg"
+      aspectRatio={16 / 9}
+      variant="bordered"
+    />
+  );
+}
+```
+
+## Headless usage with useVideo
+
+When the compound API is not flexible enough, use the `useVideo` hook to manage state and build a fully custom UI. The hook returns the video state and a complete set of actions and refs.
+
+```tsx
+import { ActionIcon, Group, Slider, Text } from '@mantine/core';
+import { IconPlayerPauseFilled, IconPlayerPlayFilled } from '@tabler/icons-react';
+import { useVideo } from '@gfazioli/mantine-video';
+
+function Demo() {
+  const video = useVideo();
+  return (
+    <div>
+      <video
+        ref={video.videoRef}
+        src="/videos/manta.mp4"
+        style={{ width: '100%', aspectRatio: '16 / 9', background: 'black' }}
+      />
+
+      <Group mt="sm" gap="md">
+        <ActionIcon onClick={video.toggle} variant="filled" size="lg">
+          {video.playing ? <IconPlayerPauseFilled size={20} /> : <IconPlayerPlayFilled size={20} />}
+        </ActionIcon>
+
+        <Slider
+          flex={1}
+          value={video.currentTime}
+          max={video.duration || 0}
+          step={0.01}
+          onChange={video.seek}
+        />
+
+        <Text size="sm" ff="monospace" miw={80} ta="right">
+          {video.currentTime.toFixed(1)}s / {video.duration.toFixed(1)}s
+        </Text>
+      </Group>
+    </div>
+  );
+}
+```
+
+```tsx
+const {
+  videoRef, containerRef,
+  playing, paused, ended, currentTime, duration, buffered,
+  volume, muted, playbackRate, fullscreen, pip, isLoading, error,
+  canPlay, canFullscreen, canPiP,
+  play, pause, toggle, seek, seekBy, setVolume, mute, unmute, toggleMute,
+  setPlaybackRate, requestFullscreen, exitFullscreen, toggleFullscreen,
+  requestPiP, exitPiP, togglePiP,
+} = useVideo();
+```
+
+## Background video
+
+The component can also be used as a **section or full-page background** — the kind of immersive hero you see on modern landing pages. The `asBackground` prop turns the player into an absolute-positioned, cover-cropped element ready to drop inside any positioned parent.
+
+```tsx
+<Box pos="relative" h="100vh">
+  <Video src="..." asBackground autoPlay muted loop />
+  {/* Your hero content overlaid on top */}
+</Box>
+```
+
+When `asBackground` is `true` the component:
+
+- positions itself absolutely (`position: absolute; inset: 0`) inside its parent
+- applies `object-fit: cover` to the underlying `<video>` element
+- disables `controls`, `clickToToggle`, `shortcuts`, `doubleClickToFullscreen` and `autoHideControls` as defaults (you can still re-enable any of them explicitly)
+- renders a discreet floating mute button in the bottom-right corner, controllable via the `backgroundMuteButton` prop (default `true`)
+
+For finer control, the standalone `fit` prop accepts `'cover' | 'contain' | 'fill' | 'none' | 'scale-down'` and maps directly to CSS `object-fit` on the `<video>` element.
+
+> **See it live**
+>
+> → [Open the **fullscreen** demo page](https://gfazioli.github.io/mantine-video/fullscreen) → [Open the **homepage-style** demo page](https://gfazioli.github.io/mantine-video/homepage). Both pages live outside the docs layout, full‑bleed.
+
+## Picture-in-Picture
+
+The component supports the browser's native **Picture-in-Picture** API. When supported, the user can pop the video out into a floating, always-on-top window that survives tab switches and stays visible while they work in other apps.
+
+### How it works
+
+Three things are wired up out of the box:
+
+1. **`<Video.PiPButton />`** — an icon button in the default control bar. It calls `requestPictureInPicture()` / `exitPictureInPicture()` under the hood and self-hides if the browser does not expose the standard API (notably Firefox, which still uses its own native button).
+2. **Keyboard shortcut** — pressing P while the player has focus (and `shortcuts` is enabled) toggles PiP.
+3. **`useVideo` hook** — exposes `pip` state, `canPiP` capability and `requestPiP` / `exitPiP` / `togglePiP` actions so you can drive PiP from any UI.
+
+### Lifecycle callbacks
+
+The `Video` component accepts `onEnterPictureInPicture` and `onLeavePictureInPicture` callbacks. Use them to react to the user popping the video in and out — for example to dim a sidebar, change the page layout or show a "playing in PiP" indicator.
+
+```tsx
+import { useState } from 'react';
+import { Alert, Stack, Text } from '@mantine/core';
+import { IconPictureInPicture, IconPictureInPictureOn } from '@tabler/icons-react';
+import { Video } from '@gfazioli/mantine-video';
+
+function Demo() {
+  const [pipActive, setPipActive] = useState(false);
+
+  return (
+    <Stack gap="md">
+      <Alert
+        color={pipActive ? 'green' : 'blue'}
+        variant="light"
+        icon={pipActive ? <IconPictureInPictureOn /> : <IconPictureInPicture />}
+        title={pipActive ? 'Picture-in-Picture is ACTIVE' : 'Picture-in-Picture is inactive'}
+      >
+        <Text size="sm">
+          Click the PiP button on the control bar (right before Fullscreen) or press the P key
+          while the player has focus.
+        </Text>
+      </Alert>
+
+      <Video
+        src="/videos/manta.mp4"
+        poster="/videos/manta-poster.jpg"
+        aspectRatio={16 / 9}
+        onEnterPictureInPicture={() => setPipActive(true)}
+        onLeavePictureInPicture={() => setPipActive(false)}
+      />
+    </Stack>
+  );
+}
+```
+
+### Browser support
+
+| Browser | Support |
+| --- | --- |
+| Chrome / Edge (desktop & Android) | Full standard API |
+| Safari macOS 14+ | Full standard API |
+| Safari iOS 14+ | Standard API, requires playsInline (default true) |
+| Firefox | No standard API — uses its own button in the native controls. Video.PiPButton is hidden automatically. |
+
+### Limits of the underlying API
+
+- Must be triggered by a user gesture (click, tap, key press). Programmatic auto-PiP is blocked by the browser.
+- Only **one PiP video at a time** per browser. Entering PiP on another video closes the previous one.
+- PiP window size is controlled by the user — the page cannot resize it.
+- Videos with DRM-protected content may opt out of PiP.
+
+## Keyboard shortcuts
+
+When `shortcuts` is enabled (default) and the player has focus:
+
+| Key | Action |
+| --- | --- |
+| Space / K | Toggle play / pause |
+| Arrow Left | Seek -5 s |
+| Arrow Right | Seek +5 s |
+| J | Seek -10 s |
+| L | Seek +10 s |
+| Arrow Up / Down | Volume + / - |
+| M | Toggle mute |
+| F | Toggle fullscreen |
+| P | Toggle Picture-in-Picture |
+
+## Styles API
+
+`Video` supports the full Mantine [Styles API](https://mantine.dev/styles/styles-api/). Use `classNames`, `styles`, `vars` and `unstyled` to customize the root container, the underlying `<video>` element and every sub-component (`controls`, `controlBar`, `playButton`, `timeline`, `timelineBuffered`, `timeDisplay`, `muteButton`, `fullscreenButton`, `pipButton`, `captionsButton`, `skipButton`). Use the interactive playground below to inspect every selector and CSS variable.
+
+```tsx
+import { Video } from '@gfazioli/mantine-video';
+
+function Demo() {
+  return (
+    <Video
+      src="/videos/manta.mp4"
+      poster="/videos/manta-poster.jpg"
+      aspectRatio={16 / 9}
+    />
+  );
+}
+```
+
+## Props
+
+### Video props
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `asBackground` | `boolean` | - | Convenience preset for using the player as a section / page background. When `true` the component: - positions itself absolutely (`position: absolute; inset: 0`) to fill its parent - sets `object-fit: cover` on the `<video>` element (overrides `fit`) - disables `controls`, `clickToToggle`, `shortcuts`, `doubleClickToFullscreen`, `autoHideControls` *as defaults* (you can still re-enable them explicitly) Wrap the player in a positioned parent of the size you want — e.g. `<Box pos="relative" h="100vh">` for a full-viewport hero. |
+| `aspectRatio` | `number` | - | Aspect ratio of the container (e.g. `16 / 9`). When set, the container enforces the ratio. |
+| `autoHideControls` | `number` | - | Auto-hide controls after N ms of inactivity (0 disables auto-hide) |
+| `autoPlay` | `boolean` | - | Auto-play (browsers usually require `muted` for this to work) |
+| `backgroundMuteButton` | `boolean` | `true` | When `asBackground` is `true`, render a small floating mute toggle in the bottom-right corner so users can opt in/out of audio. Default `true` — pass `false` to hide it (e.g. if you want to manage audio yourself via children or controlled state). |
+| `clickToToggle` | `boolean` | - | Click on the video toggles play/pause |
+| `color` | `MantineColor` | `'blue'` | Theme color used for the timeline fill, thumb and active states |
+| `controls` | `boolean` | - | Render the default control bar; set to `false` to bring your own children |
+| `currentTime` | `number` | - | Controlled current time (seconds) |
+| `doubleClickToFullscreen` | `boolean` | - | Double-click toggles fullscreen |
+| `fallbackSrc` | `string` | - | Fallback URL loaded when every `src` / `sources` entry fails at runtime (404, decode error, …). Mirrors Mantine `Image`'s `fallbackSrc`. Tried at most once per mount. |
+| `fit` | `"none" \| "contain" \| "cover" \| "fill" \| "scale-down"` | `'contain'` | `object-fit` applied to the underlying `<video>` element. Use `'cover'` to crop the video so it fills the container (typical for background usage). Default `'contain'`. |
+| `loop` | `boolean` | - | Loop on end |
+| `muted` | `boolean` | - | Mute initially |
+| `onCurrentTimeChange` | `(currentTime: number) => void` | - | Called when the current time changes |
+| `onEnded` | `() => void` | - | Called when the video ends |
+| `onEnterPictureInPicture` | `() => void` | - | Called when the player enters Picture-in-Picture mode |
+| `onError` | `(error: MediaError \| null) => void` | - | Called when an error occurs on the underlying `<video>` element |
+| `onFullscreenChange` | `(fullscreen: boolean) => void` | - | Called when fullscreen state changes |
+| `onLeavePictureInPicture` | `() => void` | - | Called when the player leaves Picture-in-Picture mode |
+| `onPlayChange` | `(playing: boolean) => void` | - | Called when play state changes |
+| `onPlaybackRateChange` | `(rate: number) => void` | - | Called when the playback rate changes |
+| `onVolumeChange` | `(volume: number) => void` | - | Called when the volume changes |
+| `playbackRate` | `number` | - | Controlled playback rate |
+| `playing` | `boolean` | - | Controlled playing state |
+| `playsInline` | `boolean` | `true` | Inline playback on iOS Safari (default: `true`) |
+| `poster` | `string` | - | Poster image displayed before playback starts |
+| `preload` | `"metadata" \| "none" \| "auto"` | `'metadata'` | Preload hint forwarded to the `<video>` element |
+| `radius` | `MantineRadius \| number` | `'md'` | Border radius applied to the container |
+| `shortcuts` | `boolean` | - | Enable keyboard shortcuts when the player is focused (Space, ←/→, ↑/↓, M, F, P, J/K/L) |
+| `size` | `MantineSize \| (string & {})` | `'md'` | Size scale for control elements |
+| `sources` | `VideoSource[]` | - | Multiple sources rendered as `<source>` children. The browser selects the first playable entry (cross-browser / adaptive streaming). Takes precedence over `src` when non-empty. |
+| `src` | `string` | - | Single video source URL. Ignored when `sources` is provided. |
+| `tracks` | `VideoTextTrack[]` | - | Text tracks rendered as `<track>` children of the `<video>` element: captions, subtitles, descriptions or chapters. This is the only way to attach tracks — the component's `children` render *outside* the media element (that slot is the control bar), so a `<track>` passed there would never reach it. With at least one `captions`/`subtitles` track present, the browser renders the cues over the video itself and `<Video.CaptionsButton />` becomes visible, letting users toggle them. |
+| `volume` | `number` | - | Controlled volume (0..1) |
+
+### VideoControls props
+
+The props of `VideoControls` are not listed here: read its type in `node_modules/@gfazioli/mantine-video/dist/types`.
+
+### VideoPlayButton props
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `pauseLabel` | `string` | `Pause` | - |
+| `playLabel` | `string` | `Play` | - |
+
+### VideoTimeline props
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `liveScrub` | `boolean` | `true` | Live-scrub the video while dragging the timeline thumb — the underlying `<video>` element seeks to the new position on every change, so the user sees the frame update in real time. The player is paused for the duration of the drag and resumes automatically on release if it was playing. Default `true`. |
+| `sliderProps` | `Partial<Omit<SliderProps, "onChange" \| "value" \| "onChangeEnd" \| "max" \| "min">>` | - | Slider props forwarded to the underlying Mantine Slider |
+
+### VideoTimeDisplay props
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `format` | `VideoTimeDisplayFormat` | `current/duration` | Display format. Default `'current/duration'`. |
+
+### VideoMuteButton props
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `muteLabel` | `string` | `Mute` | - |
+| `unmuteLabel` | `string` | `Unmute` | - |
+
+### VideoFullscreenButton props
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `enterLabel` | `string` | `Enter fullscreen` | - |
+| `exitLabel` | `string` | `Exit fullscreen` | - |
+
+### VideoPiPButton props
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `label` | `string` | `Picture-in-Picture` | - |
+
+### VideoCaptionsButton props
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `disableLabel` | `string` | `Disable captions` | - |
+| `enableLabel` | `string` | `Enable captions` | - |
+
+### VideoSkipButton props
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `icon` | `React.ReactNode` | - | Override the displayed icon |
+| `label` | `string` | - | Tooltip label override |
+| `seconds` | `number` | `10` | Seconds to skip. Negative = backward, positive = forward. Default `10`. |
+
+## Styles API reference
+
+### Video Styles API reference
+
+**Video selectors**
+
+| Selector | Static selector | Description |
+| --- | --- | --- |
+| root | `.mantine-Video-root` | Root container element |
+| video | `.mantine-Video-video` | Underlying HTML <video> element |
+| controls | `.mantine-Video-controls` | Controls overlay container (positioned absolutely over the video) |
+| controlBar | `.mantine-Video-controlBar` | Flex row containing the individual control buttons and timeline |
+| playButton | `.mantine-Video-playButton` | Play / pause button |
+| timeline | `.mantine-Video-timeline` | Wrapper around the seek slider |
+| timelineTrack | `.mantine-Video-timelineTrack` | Track of the timeline slider |
+| timelineBuffered | `.mantine-Video-timelineBuffered` | Buffered range indicator drawn behind the slider track |
+| timelineFill | `.mantine-Video-timelineFill` | Filled portion of the timeline corresponding to current time |
+| timelineThumb | `.mantine-Video-timelineThumb` | Draggable thumb of the timeline slider |
+| timelineMarkers | `.mantine-Video-timelineMarkers` | Marker layer drawn on top of the timeline (chapters, cue points) |
+| timeDisplay | `.mantine-Video-timeDisplay` | Text element showing current / duration time |
+| muteButton | `.mantine-Video-muteButton` | Mute / unmute button |
+| fullscreenButton | `.mantine-Video-fullscreenButton` | Enter / exit fullscreen button |
+| pipButton | `.mantine-Video-pipButton` | Picture-in-picture toggle button |
+| captionsButton | `.mantine-Video-captionsButton` | Captions toggle button |
+| skipButton | `.mantine-Video-skipButton` | Skip forward / backward button |
+| iconButton | `.mantine-Video-iconButton` | Generic icon button selector used by all icon-only controls |
+| backgroundMuteButton | `.mantine-Video-backgroundMuteButton` | Floating mute toggle rendered in the bottom-right corner when `asBackground` is enabled (controlled by the `backgroundMuteButton` prop) |
+
+**Video CSS variables**
+
+| Selector | Variable | Description |
+| --- | --- | --- |
+| root | `--video-color` | Primary color used for active states and timeline fill |
+| root | `--video-radius` | Border radius of the player container |
+| root | `--video-bg` | Background color behind the video element |
+| root | `--video-controls-bg` | Background of the control bar (gradient by default) |
+| root | `--video-controls-height` | Height of the control bar |
+| root | `--video-controls-text-color` | Text and icon color in the control bar |
+| root | `--video-timeline-color` | Filled timeline color (defaults to --video-color) |
+| root | `--video-timeline-thumb-color` | Timeline thumb color (defaults to --video-color) |
+
+**Video data attributes**
+
+| Selector | Attribute | Condition | Value |
+| --- | --- | --- | --- |
+| root | `data-variant` | Based on the `variant` prop | overlay \| minimal \| floating \| bordered |
+| root | `data-playing` | Video is currently playing | - |
+| root | `data-paused` | Video is paused (and not ended) | - |
+| root | `data-ended` | Playback has reached the end of the media | - |
+| root | `data-fullscreen` | Player is in fullscreen mode | - |
+| root | `data-controls-visible` | Control bar is currently visible (not auto-hidden) | - |
+| controls | `data-visible` | Control bar is currently visible | - |
