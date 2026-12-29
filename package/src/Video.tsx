@@ -26,6 +26,7 @@ import { VideoSkipButton } from './components/VideoSkipButton';
 import { VideoTimeDisplay } from './components/VideoTimeDisplay';
 import { VideoTimeline } from './components/VideoTimeline';
 import { cueLift } from './cue-lift';
+import { useCaptions } from './use-captions';
 import { useVideo } from './use-video';
 import { VideoProvider } from './Video.context';
 import classes from './Video.module.css';
@@ -572,6 +573,7 @@ export const Video = factory<VideoFactory>((_props) => {
   // While the overlay bar shows, lift the captions above it: browsers paint them at the bottom
   // of the video, right under the bar.
   const controlsRef = useRef<HTMLDivElement | null>(null);
+  const captions = useCaptions(video.videoRef);
   const [measuredLift, setMeasuredLift] = useState<number | null>(null);
   useEffect(() => {
     const v = video.videoRef.current;
@@ -597,6 +599,7 @@ export const Video = factory<VideoFactory>((_props) => {
         controlsVisible,
         showControls,
         controlsRef,
+        captions,
       }}
     >
       <Box

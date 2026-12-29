@@ -86,6 +86,14 @@ Loading and error states, the poster and the big centre play button are **built 
 
 `children` are the control-bar slot: they render as siblings of the `<video>`, not inside it. So a consumer **cannot** pass native media children (`<source>`, `<track>`) that way — they would never reach the element. That is what the `sources` and `tracks` props are for. `tracks` (added in 1.2.0) is also what makes `<Video.CaptionsButton />` appear: it hides itself when there is no `captions` / `subtitles` track to toggle, so before that prop existed the button was unreachable code.
 
+### Captions follow the viewer's choice
+
+`use-captions.ts` runs in `Video.tsx`, not in the button, so the choice (on or off, and the language) holds while the controls are not rendered. Browsers turn tracks on by themselves, so check a change here in real browsers, not in jest alone:
+
+- Chromium and Safari show a `default` track when it arrives, and Safari again at the first `play()`: the hook takes the `default` attribute off once there is a choice.
+- After a video with captions on, Chromium also shows one more of the new tracks, `default` or not: the hook then keeps only the viewer's.
+- With no choice made the hook touches nothing. Playwright's WebKit never shows a `default` track, so it says nothing about Safari.
+
 ### Compound Registration Checklist
 
 Follow [[compound-component-pattern]] from the workspace memory:
