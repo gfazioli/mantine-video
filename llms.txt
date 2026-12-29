@@ -2,7 +2,7 @@
 
 > A customizable video player component for React built with Mantine. Compound API, headless useVideo hook, theme integration, and full Styles API support.
 
-- Version: 1.2.16
+- Version: 1.2.17
 - Install: `npm install @gfazioli/mantine-video`
 - Import: `import { Video } from '@gfazioli/mantine-video';`
 - Styles, required once at the root of the application, after `@mantine/core/styles.css`: `import '@gfazioli/mantine-video/styles.css';`
@@ -158,8 +158,13 @@ them back down when the bar hides. It moves the captions area that Chromium and 
 pages, so the whole area moves: a cue placed at the top with a WebVTT `line` setting moves up too.
 Firefox keeps the captions in place. The lift measures the bar rendered by `<Video.Controls />`,
 default or composed, and the `minimal` and `bordered` variants, whose bar sits under the video,
-leave the captions alone. `<Video.CaptionsButton />` turns on the first `captions` or `subtitles`
-track.
+leave the captions alone.
+
+`<Video.CaptionsButton />` turns on the track the viewer was reading, or else the `default` one, or
+else the first. Once they use it, that choice lasts for as long as the player is on the page: when
+`src` or `tracks` change, the next video keeps captions on or off as they left them, in the same
+language if it has one (matched on `srcLang`), one track at a time. It wins over `default`, which
+decides until then. A browser set to always show captions still turns them on in the next video.
 
 ## Custom controls
 
