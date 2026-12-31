@@ -23,6 +23,8 @@ export const VideoTimeline = forwardRef<HTMLDivElement, VideoTimelineProps>(
     const wasPlayingRef = useRef(false);
     const rafRef = useRef<number | null>(null);
     const pendingSeekRef = useRef<number | null>(null);
+    // Set for one frame after a drag ends. See `handleChange`.
+    const settleRef = useRef<number | null>(null);
 
     const max = Number.isFinite(ctx.duration) && ctx.duration > 0 ? ctx.duration : 0;
     const value = scrubbing ?? ctx.currentTime;
@@ -31,12 +33,19 @@ export const VideoTimeline = forwardRef<HTMLDivElement, VideoTimelineProps>(
     useEffect(
       () => () => {
         if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+        if (settleRef.current !== null) cancelAnimationFrame(settleRef.current);
       },
       []
     );
 
     const handleChange = useCallback(
       (v: number) => {
+        // Up to Mantine 9.9.2, a slider released before its next frame reports the end first and the
+        // position after. That position ends the drag: taken for a new one, it paused the player for good.
+        if (settleRef.current !== null) {
+          ctx.seek(v);
+          return;
+        }
         if (!isScrubbingRef.current) {
           isScrubbingRef.current = true;
           wasPlayingRef.current = ctx.playing;
@@ -76,6 +85,12 @@ export const VideoTimeline = forwardRef<HTMLDivElement, VideoTimelineProps>(
           wasPlayingRef.current = false;
           ctx.play();
         }
+        if (settleRef.current !== null) {
+          cancelAnimationFrame(settleRef.current);
+        }
+        settleRef.current = requestAnimationFrame(() => {
+          settleRef.current = null;
+        });
       },
       [ctx]
     );
